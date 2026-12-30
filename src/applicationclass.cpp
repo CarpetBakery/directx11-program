@@ -1,5 +1,5 @@
 #include "applicationclass.h"
-#include "math.h"
+#include "lb_math.h"
 
 using namespace DirectX;
 

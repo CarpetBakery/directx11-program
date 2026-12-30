@@ -1,5 +1,5 @@
 #include "d3dclass.h"
-#include "math.h"
+#include "lb_math.h"
 
 using namespace DirectX;
 

@@ -40,9 +40,9 @@ set(IS_PLATFORM_WINDOWS 1)
 # 	set(IS_PLATFORM_WINDOWS 1)
 # endif()
 
-target_compile_definitions(${PROJECT_NAME} PRIVATE 
+target_compile_definitions(${PROJECT_NAME} PRIVATE
     BUILD_PLATFORM_WINDOWS=${IS_PLATFORM_WINDOWS}
-	WIN32_LEAN_AND_MEAN
+    WIN32_LEAN_AND_MEAN
 )
 
 
