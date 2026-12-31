@@ -27,8 +27,8 @@ PixelInputType TextureVertexShader(VertexInputType input)
     input.position.w = 1.0f;
 
     output.position = mul(input.position, mat_world);
-    output.position = mul(input.position, mat_view);
-    output.position = mul(input.position, mat_proj);
+    output.position = mul(output.position, mat_view);
+    output.position = mul(output.position, mat_proj);
 
     // Pass texture coords to fragment shader
     output.tex = input.tex;
