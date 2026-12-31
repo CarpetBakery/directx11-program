@@ -1,5 +1,7 @@
 #include "textureclass.h"
 
+#include <chrono>
+
 namespace
 {
 	constexpr int BYTES_PER_PIXEL_32 = 4;
@@ -110,6 +112,9 @@ void TextureClass::shutdown()
 
 bool TextureClass::load_targa_32(char *filename)
 {
+	// printf("Loading %s\n", filename);
+	// auto before = std::chrono::high_resolution_clock::now();
+	
 	// NOTE: Targa images are stored upside-down, and need to be flipped before usage.
 	int error, bpp, image_size, index, i, j, k;
 	FILE *file;
@@ -188,6 +193,9 @@ bool TextureClass::load_targa_32(char *filename)
 	// Release the targa image data now that it was copied into the destination array.
 	delete [] image;
 	image = nullptr;
+
+	// std::chrono::duration<float, std::milli> duration = std::chrono::high_resolution_clock::now() - before;
+	// printf("Finished loading %s, took %f ms", filename, duration.count());
 
 	return true;
 }

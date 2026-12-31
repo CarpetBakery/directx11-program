@@ -18,8 +18,6 @@ private:
     D3DClass *m_direct3d;
     CameraClass *m_cam;
     ModelClass *m_model;
-    ColorShaderClass *m_color_shader;
-
     TextureShaderClass *m_texture_shader;
 
     void update();
