@@ -1,5 +1,8 @@
 #include "systemclass.h"
 
+// Following this series of tutorials:
+// https://www.rastertek.com/dx11win10tut05.html
+
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PSTR pScmdline, int iCmdshow)
 {
 	SystemClass* system = nullptr;
