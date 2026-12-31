@@ -2,6 +2,88 @@
 
 using namespace DirectX;
 
+namespace
+{
+	const char vertex_src[] = R"(
+		// -- Globals --
+		cbuffer MatrixBuffer
+		{
+			matrix mat_world;
+			matrix mat_view;
+			matrix mat_proj;
+		};
+
+		// -- Typedefs --
+		struct VertexInputType
+		{
+			float4 position : POSITION;
+			float2 tex : TEXCOORD0;
+		};
+
+		struct PixelInputType
+		{
+			float4 position : SV_POSITION;
+			float2 tex : TEXCOORD0;
+			float fogFactor : FOG;
+		};
+
+		PixelInputType TextureVertexShader(VertexInputType input)
+		{
+			PixelInputType output;
+
+			// For proper matrix math
+			input.position.w = 1.0f;
+
+			// World/view space
+			float4 worldPosition = mul(input.position, mat_world);
+			float4 viewPosition = mul(worldPosition, mat_view);
+
+			// Clip/projection space
+			output.position = mul(viewPosition, mat_proj);
+
+			// Pass texture coords to fragment shader
+			output.tex = input.tex;
+
+			// -- Fog --
+			float fogStart = 4.5f;
+			float fogEnd = 6.0f;
+			float dist = length(viewPosition.xyz);
+
+			output.fogFactor = saturate((fogEnd - dist) / (fogEnd - fogStart));
+
+			return output;
+		}
+	)";
+
+	const char fragment_src[] = R"(
+		// -- Globals --
+		Texture2D shaderTexture : register(t0); // Texture resource
+		SamplerState SampleType : register(s0); // Sounds like it has to do with mipmapping(?)
+
+		// -- Typedefs --
+		struct PixelInputType
+		{
+			float4 position : SV_POSITION;
+			float2 tex : TEXCOORD0;
+			float fogFactor : FOG;
+		};
+
+		float4 TexturePixelShader(PixelInputType input) : SV_TARGET
+		{
+			float4 textureColor;
+
+			// Sample the pixel color from the texture using SamplerType at tex uv coords
+			textureColor = shaderTexture.Sample(SampleType, input.tex);
+
+			float4 fogColor = float4(0.0f, 0.0f, 0.0f, 1.0f);
+			textureColor = lerp(fogColor, textureColor, input.fogFactor);
+			
+			return textureColor;
+		}
+	)";
+
+}
+
 TextureShaderClass::TextureShaderClass()
 	: m_vertex_shader(nullptr),
 	  m_pixel_shader(nullptr),
@@ -32,7 +114,7 @@ bool TextureShaderClass::initialize(ID3D11Device *device, HWND hwnd)
 	{
 		return false;
 	}
-	
+
 	// Set the filename of the pixel shader
 	error = wcscpy_s(ps_filename, 128, L"../../../data/texture.fs.hlsl");
 	if (error != 0)
@@ -44,9 +126,9 @@ bool TextureShaderClass::initialize(ID3D11Device *device, HWND hwnd)
 	result = initialize_shader(device, hwnd, vs_filename, ps_filename);
 	if (!result)
 	{
-		return false; 
+		return false;
 	}
-	
+
 	return true;
 }
 
@@ -72,7 +154,7 @@ bool TextureShaderClass::render(ID3D11DeviceContext *device_context, int index_c
 	return true;
 }
 
-bool TextureShaderClass::initialize_shader(ID3D11Device *device, HWND hwnd, WCHAR *vs_filename, WCHAR * ps_filename)
+bool TextureShaderClass::initialize_shader(ID3D11Device *device, HWND hwnd, WCHAR *vs_filename, WCHAR *ps_filename)
 {
 	HRESULT result;
 	ID3D10Blob *error_message;
@@ -89,7 +171,8 @@ bool TextureShaderClass::initialize_shader(ID3D11Device *device, HWND hwnd, WCHA
 	pixel_shader_buffer = 0;
 
 	// Compile the vertex shader code
-	result = D3DCompileFromFile(vs_filename, NULL, NULL, "TextureVertexShader", "vs_5_0", D3D10_SHADER_ENABLE_STRICTNESS, 0, &vertex_shader_buffer, &error_message);
+	// result = D3DCompileFromFile(vs_filename, NULL, NULL, "TextureVertexShader", "vs_5_0", D3D10_SHADER_ENABLE_STRICTNESS, 0, &vertex_shader_buffer, &error_message);
+	result = D3DCompile(vertex_src, sizeof(vertex_src)-1, "TextureShaderVertex", NULL, NULL, "TextureVertexShader", "vs_5_0", D3D10_SHADER_ENABLE_STRICTNESS, 0, &vertex_shader_buffer, &error_message);
 	if (FAILED(result))
 	{
 		// If the shader failed to compile, it should've written something to the error message
@@ -106,7 +189,9 @@ bool TextureShaderClass::initialize_shader(ID3D11Device *device, HWND hwnd, WCHA
 	}
 
 	// Compile the pixel shader code
-	result = D3DCompileFromFile(ps_filename, NULL, NULL, "TexturePixelShader", "ps_5_0", D3D10_SHADER_ENABLE_STRICTNESS, 0, &pixel_shader_buffer, &error_message);
+	// result = D3DCompileFromFile(ps_filename, NULL, NULL, "TexturePixelShader", "ps_5_0", D3D10_SHADER_ENABLE_STRICTNESS, 0, &pixel_shader_buffer, &error_message);
+	result = D3DCompile(fragment_src, sizeof(fragment_src)-1, "TextureShaderPixel", NULL, NULL, "TexturePixelShader", "ps_5_0", D3D10_SHADER_ENABLE_STRICTNESS, 0, &pixel_shader_buffer, &error_message);
+
 	if (FAILED(result))
 	{
 		if (error_message)
@@ -249,7 +334,7 @@ void TextureShaderClass::output_shader_error_message(ID3D10Blob *error_message, 
 	std::ofstream fout;
 
 	// Get a pointer to the error message text buffer
-	compile_errors = (char*)(error_message->GetBufferPointer());
+	compile_errors = (char *)(error_message->GetBufferPointer());
 
 	// Get the length of the message
 	buffersize = error_message->GetBufferSize();
@@ -305,10 +390,10 @@ bool TextureShaderClass::set_shader_parameter(ID3D11DeviceContext *device_contex
 
 	// Finally, set the constant buffer int he vertex shader with the updated values
 	device_context->VSSetConstantBuffers(buffer_number, 1, &m_matrix_buffer);
-	
+
 	// Set shader texture resource in the pixel shader
 	device_context->PSSetShaderResources(0, 1, &texture);
-	
+
 	return true;
 }
 
@@ -316,7 +401,7 @@ void TextureShaderClass::render_shader(ID3D11DeviceContext *device_context, int 
 {
 	// Set the vertex input layout
 	device_context->IASetInputLayout(m_layout);
-	
+
 	// Set the vertex and pixel shaders that will be used to render
 	device_context->VSSetShader(m_vertex_shader, NULL, 0);
 	device_context->PSSetShader(m_pixel_shader, NULL, 0);
