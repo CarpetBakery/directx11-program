@@ -48,6 +48,6 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE
 
 # Link libraries
 set(LIBS "")
-set(LIBS ${LIBS} d3d11.lib dxgi.lib dxguid.lib D3Dcompiler.lib)
+set(LIBS ${LIBS} d3d11.lib dxgi.lib dxguid.lib D3Dcompiler.lib xaudio2.lib)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE ${LIBS})

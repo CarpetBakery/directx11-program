@@ -12,7 +12,8 @@ ApplicationClass::ApplicationClass()
 	: m_direct3d(nullptr),
 	  m_cam(nullptr),
 	  m_model(nullptr),
-	  m_texture_shader(nullptr)
+	  m_texture_shader(nullptr),
+	  m_audio(nullptr)
 {
 }
 
@@ -28,6 +29,10 @@ bool ApplicationClass::initialize(int screen_width, int screen_height, HWND hwnd
 		MessageBox(hwnd, "Could not initialize Direct3D.", "Error", MB_OK);
 		return false;
 	}
+
+	// Init audio engine
+	m_audio = new AudioEngine();
+	m_audio->initialize();
 
 	// Create objects
 	m_cam = new CameraClass();
@@ -78,6 +83,13 @@ void ApplicationClass::shutdown()
 	{
 		delete m_cam;
 		m_cam = nullptr;
+	}
+
+	if (m_audio)
+	{
+		m_audio->shutdown();
+		delete m_audio;
+		m_audio = nullptr;
 	}
 
 	if (m_direct3d)

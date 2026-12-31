@@ -5,6 +5,7 @@
 #include "modelclass.h"
 #include "colorshaderclass.h"
 #include "textureshaderclass.h"
+#include "audioengine.h"
 
 // -- Globals --
 constexpr bool FULL_SCREEN = false;
@@ -19,6 +20,7 @@ private:
     CameraClass *m_cam;
     ModelClass *m_model;
     TextureShaderClass *m_texture_shader;
+    AudioEngine *m_audio;
 
     void update();
     bool render();
