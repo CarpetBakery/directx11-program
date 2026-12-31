@@ -1,8 +1,10 @@
 #pragma once
+
 #include "d3dclass.h"
 #include "cameraclass.h"
 #include "modelclass.h"
 #include "colorshaderclass.h"
+#include "textureshaderclass.h"
 
 // -- Globals --
 constexpr bool FULL_SCREEN = false;
@@ -18,12 +20,14 @@ private:
     ModelClass *m_model;
     ColorShaderClass *m_color_shader;
 
+    TextureShaderClass *m_texture_shader;
+
     void update();
     bool render();
-    
+
 public:
     ApplicationClass();
-    ApplicationClass(const ApplicationClass&) = default;
+    ApplicationClass(const ApplicationClass &) = default;
     ~ApplicationClass() = default;
 
     bool initialize(int, int, HWND);

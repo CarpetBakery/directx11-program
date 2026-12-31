@@ -5,7 +5,7 @@ SamplerState SampleType : register(s0); // Sounds like it has to do with mipmapp
 // -- Typedefs --
 struct PixelInputType
 {
-    float4 position : SV_POSITION;;
+    float4 position : SV_POSITION;
     float2 tex : TEXCOORD0;
 };
 

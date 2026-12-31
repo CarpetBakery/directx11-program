@@ -6,16 +6,24 @@ ModelClass::ModelClass()
     : m_vertex_buffer(nullptr),
     m_index_buffer(nullptr),
     m_vertex_count(0),
-    m_index_count(0)
+    m_index_count(0),
+    m_texture(nullptr)
 {
 }
 
-bool ModelClass::initialize(ID3D11Device *device)
+bool ModelClass::initialize(ID3D11Device *device, ID3D11DeviceContext *device_context, char *texture_filename)
 {
     bool result;
 
     // Initialize vertex and index buffers
     result = initialize_buffers(device);
+    if (!result)
+    {
+        return false;
+    }
+
+    // Load the texture for this model
+    result = load_texture(device, device_context, texture_filename);
     if (!result)
     {
         return false;
@@ -26,6 +34,7 @@ bool ModelClass::initialize(ID3D11Device *device)
 
 void ModelClass::shutdown()
 {
+    release_texture();
     shutdown_buffers();
 }
 
@@ -38,6 +47,11 @@ void ModelClass::render(ID3D11DeviceContext *device_context)
 int ModelClass::get_index_count()
 {
     return m_index_count;
+}
+
+ID3D11ShaderResourceView *ModelClass::get_texture()
+{
+    return m_texture->get_texture();
 }
 
 bool ModelClass::initialize_buffers(ID3D11Device *device)
@@ -77,17 +91,29 @@ bool ModelClass::initialize_buffers(ID3D11Device *device)
     // vertices[2].position = XMFLOAT3(1.0f, -1.0f, 0.0f); 
     // vertices[2].color = XMFLOAT4(0.0f, 0.0f, 1.0f, 1.0f);
 
-    vertices[0].position = XMFLOAT3(-1.0f, -1.0f, 0.0f); // Botleft
-    vertices[0].color = XMFLOAT4(1.0f, 0.0f, 0.0f, 1.0f);
+    // vertices[0].position = XMFLOAT3(-1.0f, -1.0f, 0.0f); // Botleft
+    // vertices[0].color = XMFLOAT4(1.0f, 0.0f, 0.0f, 1.0f);
+    
+    // vertices[1].position = XMFLOAT3(-1.0f, 1.0f, 0.0f); // Topleft
+    // vertices[1].color = XMFLOAT4(1.0f, 1.0f, 0.0f, 1.0f);
 
+    // vertices[2].position = XMFLOAT3(1.0f, 1.0f, 0.0f); // Topright
+    // vertices[2].color = XMFLOAT4(1.0f, 0.0f, 1.0f, 1.0f);
+
+    // vertices[3].position = XMFLOAT3(1.0f, -1.0f, 0.0f); // Botright
+    // vertices[3].color = XMFLOAT4(1.0f, 1.0f, 1.0f, 1.0f);
+
+    vertices[0].position = XMFLOAT3(-1.0f, -1.0f, 0.0f); // Botleft
+    vertices[0].texture = XMFLOAT2(0.0f, 1.0f);
+    
     vertices[1].position = XMFLOAT3(-1.0f, 1.0f, 0.0f); // Topleft
-    vertices[1].color = XMFLOAT4(1.0f, 1.0f, 0.0f, 1.0f);
+    vertices[1].texture = XMFLOAT2(0.0f, 0.0f);
 
     vertices[2].position = XMFLOAT3(1.0f, 1.0f, 0.0f); // Topright
-    vertices[2].color = XMFLOAT4(1.0f, 0.0f, 1.0f, 1.0f);
+    vertices[2].texture = XMFLOAT2(1.0f, 0.0f);
 
     vertices[3].position = XMFLOAT3(1.0f, -1.0f, 0.0f); // Botright
-    vertices[3].color = XMFLOAT4(1.0f, 1.0f, 1.0f, 1.0f);
+    vertices[3].texture = XMFLOAT2(1.0f, 1.0f);
 
 
     indices[0] = 0; // Bottom left
@@ -174,4 +200,30 @@ void ModelClass::render_buffers(ID3D11DeviceContext *device_context)
     // Set the type of primitive that should be rendered from this vertex buffer
     // int in this case, triangle list
     device_context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+}
+
+bool ModelClass::load_texture(ID3D11Device *device, ID3D11DeviceContext *device_context, char *filename)
+{
+    bool result;
+
+    // Create and initialize the texture object
+    m_texture = new TextureClass();
+
+    result = m_texture->initialize(device, device_context, filename);
+    if (!result)
+    {
+        return false;
+    }
+
+    return true;
+}
+
+void ModelClass::release_texture()
+{
+    if (m_texture)
+    {
+        m_texture->shutdown();
+        delete m_texture;
+        m_texture = nullptr;
+    }
 }

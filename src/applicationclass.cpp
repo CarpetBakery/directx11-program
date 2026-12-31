@@ -12,12 +12,14 @@ ApplicationClass::ApplicationClass()
     : m_direct3d(nullptr),
       m_cam(nullptr),
       m_model(nullptr),
-      m_color_shader(nullptr)
+      m_color_shader(nullptr),
+      m_texture_shader(nullptr)
 {
 }
 
 bool ApplicationClass::initialize(int screen_width, int screen_height, HWND hwnd)
 {
+    char texture_filename[128];
     bool result;
 
     m_direct3d = new D3DClass();
@@ -33,18 +35,32 @@ bool ApplicationClass::initialize(int screen_width, int screen_height, HWND hwnd
     m_cam->set_position(0.0f, 0.0f, -5.0f);
 
     m_model = new ModelClass();
-    result = m_model->initialize(m_direct3d->get_device());
+
+    // Set the name of the texture file that we will be loading
+    strcpy_s(texture_filename, "../../../data/stone01.tga");
+    
+    result = m_model->initialize(m_direct3d->get_device(), m_direct3d->get_device_context(), texture_filename);
     if (!result)
     {
         MessageBox(hwnd, "Could not initialize model object.", "Error", MB_OK);
         return false;
     }
 
-    m_color_shader = new ColorShaderClass();
-    result = m_color_shader->initialize(m_direct3d->get_device(), hwnd);
+    // m_color_shader = new ColorShaderClass();
+    // result = m_color_shader->initialize(m_direct3d->get_device(), hwnd);
+    // if (!result)
+    // {
+    //     MessageBox(hwnd, "Could not initialize the color shader object.", "Error", MB_OK);
+    //     return false;
+    // }
+
+    // Create and initialize the texture shader object
+    m_texture_shader = new TextureShaderClass();
+
+    result = m_texture_shader->initialize(m_direct3d->get_device(), hwnd);
     if (!result)
     {
-        MessageBox(hwnd, "Could not initialize the color shader object.", "Error", MB_OK);
+        MessageBoxW(hwnd, L"Could not initialize the texture shader object.", L"Error", MB_OK);
         return false;
     }
 
