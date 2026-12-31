@@ -33,6 +33,7 @@ public:
 private:
     // Load a targa image
     bool load_targa_32(char *);
+    bool load_targa_32_resource(int res);
 
     // TODO: Support more image formats
 

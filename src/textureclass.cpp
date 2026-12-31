@@ -1,5 +1,7 @@
 #include "textureclass.h"
 
+#include "content.h"
+
 #include <chrono>
 
 namespace
@@ -32,7 +34,8 @@ bool TextureClass::initialize(ID3D11Device *device, ID3D11DeviceContext *device_
 	D3D11_SHADER_RESOURCE_VIEW_DESC srv_desc;
 
 	// Load image into memory
-	result = load_targa_32(filename);
+	// result = load_targa_32(filename);
+	result = load_targa_32_resource(IDR_STONE);
 	if (!result)
 	{
 		return false;
@@ -114,7 +117,7 @@ bool TextureClass::load_targa_32(char *filename)
 {
 	// printf("Loading %s\n", filename);
 	// auto before = std::chrono::high_resolution_clock::now();
-	
+
 	// NOTE: Targa images are stored upside-down, and need to be flipped before usage.
 	int error, bpp, image_size, index, i, j, k;
 	FILE *file;
@@ -191,11 +194,88 @@ bool TextureClass::load_targa_32(char *filename)
 	}
 
 	// Release the targa image data now that it was copied into the destination array.
-	delete [] image;
+	delete[] image;
 	image = nullptr;
 
 	// std::chrono::duration<float, std::milli> duration = std::chrono::high_resolution_clock::now() - before;
 	// printf("Finished loading %s, took %f ms", filename, duration.count());
+
+	return true;
+}
+
+bool TextureClass::load_targa_32_resource(int res)
+{
+	if (m_targa_data)
+	{
+		// Don't try to load the data twice
+		return true;
+	}
+	
+	int bpp, image_size, index, i, j, k;
+	TargaHeader file_header{};
+	const unsigned char *image;
+
+	// Read resource
+	const void *res_data = nullptr;
+	unsigned long res_size = 0;
+	if (!Content::load_resource(res, &res_data, &res_size))
+	{
+		return false;
+	}
+
+	unsigned char *ptr = (unsigned char *)res_data;
+
+	// Read header
+	if (res_size < sizeof(TargaHeader))
+	{
+		return false;
+	}
+	memcpy(&file_header, ptr, sizeof(TargaHeader));
+	ptr += sizeof(TargaHeader);
+
+	// Get important information from header
+	m_width = (int)file_header.width;
+	m_height = (int)file_header.height;
+	bpp = (int)file_header.bpp;
+
+	// We only support 32-bit images
+	if (bpp != 32)
+	{
+		return false;
+	}
+	
+	// Calculate the size of the 32-bit image data & allocate memory
+	image_size = m_width * m_height * BYTES_PER_PIXEL_32;
+	if (res_size < sizeof(TargaHeader) + image_size)
+	{
+		return false;
+	}
+	image = ptr;
+
+	// Allocate memory for targa destination data
+	m_targa_data = new unsigned char[image_size];
+
+	index = 0;
+	k = (m_width * m_height * 4) - (m_width * 4);
+
+	// Now copy the targa image data into the targa destination array in the correct order since the targa format is stored upside down and also is not in RGBA order.
+	for (j = 0; j < m_height; j++)
+	{
+		for (i = 0; i < m_width; i++)
+		{
+			m_targa_data[index + 0] = image[k + 2]; // Red.
+			m_targa_data[index + 1] = image[k + 1]; // Green.
+			m_targa_data[index + 2] = image[k + 0]; // Blue
+			m_targa_data[index + 3] = image[k + 3]; // Alpha
+
+			// Increment the indexes into the targa data.
+			k += 4;
+			index += 4;
+		}
+
+		// Set the targa image data index back to the preceding row at the beginning of the column since its reading it in upside down.
+		k -= (m_width * 8);
+	}
 
 	return true;
 }

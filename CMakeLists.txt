@@ -24,7 +24,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 file(
 	GLOB_RECURSE SOURCE_CXX_FILES
 	"src/*.cpp"
-	# "resource/*.rc"
+	"resource/*.rc"
 )
 
 if (CMAKE_BUILD_TYPE STREQUAL "Release")
@@ -45,6 +45,7 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE
     WIN32_LEAN_AND_MEAN
 )
 
+target_include_directories(${PROJECT_NAME} PRIVATE resource)
 
 # Link libraries
 set(LIBS "")
